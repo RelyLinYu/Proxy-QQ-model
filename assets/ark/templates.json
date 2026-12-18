@@ -1,0 +1,7 @@
+[
+  {
+    "name": "图文卡片示例",
+    "json": "{\n  \"app\": \"com.tencent.tuwen.lua\",\n  \"view\": \"news\",\n  \"ver\": \"0.0.0.1\",\n  \"desc\": \"\",\n  \"prompt\": \"[分享] 示例卡片\",\n  \"meta\": {\n    \"news\": {\n      \"app_type\": 1,\n      \"appid\": 100446242,\n      \"ctime\": 1797224703,\n      \"title\": \"示例卡片\",\n      \"desc\": \"请按需修改卡片内容\",\n      \"jumpUrl\": \"https://www.baidu.com/\",\n      \"preview\": \"https://qq.com/sample.gif\",\n      \"tag\": \"\"\n    }\n  },\n  \"config\": {\n    \"ctime\": 1797224703,\n    \"forward\": 1,\n    \"type\": \"normal\",\n    \"autosize\": 1\n  }\n}",
+    "images": []
+  }
+]
