@@ -20,7 +20,7 @@ public final class Cfg {
     private static final String[] SNAPSHOT_VALUE_KEYS = {
             "image_controller_fixed", "image_controller_direct", "image_controller_px",
             "repeat_trigger", "repeat_icon_b64", "translator_marker", "translator_language",
-            "bubble_redirect", "auto_fire_groups", "auto_fire_time", "auto_fire_message",
+            "bubble_redirect", "bubble_favorites", "auto_fire_groups", "auto_fire_time", "auto_fire_message",
             "auto_group_clock_groups", "ui_light_theme", "pb_custom_templates",
             "compat_fingerprint", "compat_report", "compat_restart_required",
             "safe_mode_next", "safe_mode_active", "startup_incomplete", "startup_incomplete_count"

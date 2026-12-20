@@ -3078,7 +3078,8 @@ public final class Panel {
                     org.json.JSONArray current = bubbleFavorites();
                     current.remove(index);
                     Cfg.setValue("bubble_favorites", current.toString());
-                    if (imageKey.length() > 0) Cfg.setValue(imageKey, "");
+                    if (imageKey.startsWith("file:")) deleteBubblePreviewFile(imageKey.substring(5));
+                    else if (imageKey.length() > 0) Cfg.setValue(imageKey, "");
                     renderBubbleFavorites(a, list);
                 }
             });
@@ -3121,6 +3122,8 @@ public final class Panel {
         View old = decor.findViewWithTag(TAG_BUBBLE_FAVORITE_ADD);
         if (old != null) removeOverlay(decor, old);
         final String imageKey = "bubble_favorite_image_" + System.currentTimeMillis();
+        final String[] chosenImage = new String[]{""};
+        final boolean[] pickingImage = new boolean[]{false};
         final FrameLayout overlay = new FrameLayout(a);
         overlay.setTag(TAG_BUBBLE_FAVORITE_ADD);
         overlay.setBackgroundColor(0xC0000000); overlay.setClickable(true);
@@ -3132,14 +3135,29 @@ public final class Panel {
         final EditText name = shortcutInput(a, card, "收藏名称", "", "例如：蓝色星河", false);
         final EditText id = shortcutInput(a, card, "气泡 Item ID", "", "仅填写数字", true);
         TextView choose = localTextAction(a, "选择预览图（选填）", false);
+        final ImageView selectedPreview = new ImageView(a);
+        selectedPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        selectedPreview.setBackground(Ui.round(Ui.BG_DEEP, 10, Ui.LINE_DIM, 1f, a));
+        selectedPreview.setVisibility(View.GONE);
+        LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(-1, Ui.dp(a, 118));
+        previewLp.topMargin = Ui.dp(a, 9); card.addView(selectedPreview, previewLp);
         choose.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                try {
-                    HostImagePicker.pick(a, imageKey);
-                } catch (Throwable error) {
-                    android.widget.Toast.makeText(a, "无法打开图片选择器",
-                            android.widget.Toast.LENGTH_SHORT).show();
-                }
+                if (pickingImage[0]) return;
+                pickingImage[0] = true; choose.setEnabled(false); choose.setText("正在读取图片…");
+                ImagePickBridge.pickFile(a, imageKey, new ImagePickBridge.Done() {
+                    @Override public void done(boolean ok, String value) {
+                        pickingImage[0] = false; choose.setEnabled(true);
+                        if (!ok || value == null || value.length() == 0) {
+                            choose.setText(chosenImage[0].length() > 0 ? "已选择预览图 · 点击更换" : "选择预览图（选填）"); return;
+                        }
+                        if (chosenImage[0].length() > 0) deleteBubblePreviewFile(chosenImage[0]);
+                        chosenImage[0] = value;
+                        android.graphics.Bitmap preview = bubbleFavoriteBitmap("file:" + value);
+                        if (preview != null) { selectedPreview.setImageBitmap(preview); selectedPreview.setVisibility(View.VISIBLE); }
+                        choose.setText("已选择预览图 · 点击更换");
+                    }
+                });
             }
         });
         LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(-1, Ui.dp(a, 42));
@@ -3148,7 +3166,8 @@ public final class Panel {
         TextView cancel = localTextAction(a, "取消", false);
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                Cfg.setValue(imageKey, ""); removeOverlay(decor, overlay);
+                if (chosenImage[0].length() > 0) deleteBubblePreviewFile(chosenImage[0]);
+                removeOverlay(decor, overlay);
             }
         });
         TextView save = localTextAction(a, "添加收藏", true);
@@ -3156,6 +3175,9 @@ public final class Panel {
             @Override public void onClick(View v) {
                 String title = name.getText().toString().trim();
                 String itemId = id.getText().toString().trim();
+                if (pickingImage[0]) {
+                    android.widget.Toast.makeText(a, "预览图仍在读取，请稍候", android.widget.Toast.LENGTH_SHORT).show(); return;
+                }
                 if (title.length() == 0 || !itemId.matches("\\d+")) {
                     android.widget.Toast.makeText(a, "请填写名称和正确的数字 ID",
                             android.widget.Toast.LENGTH_SHORT).show(); return;
@@ -3163,7 +3185,8 @@ public final class Panel {
                 try {
                     org.json.JSONArray array = bubbleFavorites();
                     org.json.JSONObject item = new org.json.JSONObject();
-                    item.put("name", title); item.put("id", itemId); item.put("image", imageKey);
+                    item.put("name", title); item.put("id", itemId);
+                    item.put("image", chosenImage[0].length() > 0 ? "file:" + chosenImage[0] : "");
                     array.put(item); Cfg.setValue("bubble_favorites", array.toString());
                     removeOverlay(decor, overlay);
                     showBubbleFavorites(a);
@@ -3194,10 +3217,24 @@ public final class Panel {
 
     private static android.graphics.Bitmap bubbleFavoriteBitmap(String key) {
         if (key == null || key.length() == 0) return null;
+        if (key.startsWith("file:")) {
+            try { return android.graphics.BitmapFactory.decodeFile(key.substring(5)); }
+            catch (Throwable ignored) { return null; }
+        }
         try {
             byte[] data = android.util.Base64.decode(Cfg.value(key, ""), android.util.Base64.DEFAULT);
             return android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length);
         } catch (Throwable ignored) { return null; }
+    }
+
+    private static void deleteBubblePreviewFile(String path) {
+        if (path == null || path.length() == 0) return;
+        try {
+            java.io.File dir = new java.io.File(Cfg.ctx().getFilesDir(), "zero_bubble_previews");
+            java.io.File target = new java.io.File(path).getCanonicalFile();
+            String base = dir.getCanonicalPath() + java.io.File.separator;
+            if (target.getPath().startsWith(base) && target.isFile()) target.delete();
+        } catch (Throwable ignored) { }
     }
 
     private static void showBubbleFavoritePreview(final Activity a, String name, String key) {

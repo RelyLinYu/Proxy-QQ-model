@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.zero.qqmod"
-    android:versionCode="189"
-    android:versionName="1.15.0-rc8">
+    android:versionCode="192"
+    android:versionName="1.15.0-rc11">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="28" />
 
@@ -33,6 +33,15 @@
             android:name=".ArkTemplateImageActivity"
             android:exported="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
+            android:name=".ImagePickActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <provider
+            android:name=".PickImageProvider"
+            android:authorities="com.zero.qqmod.pickfiles"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <meta-data
             android:name="xposedmodule"
